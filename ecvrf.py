@@ -45,6 +45,10 @@ Ed25519 plumbing sanity: encode/decode round-trip and the group order:
 
 >>> encode(decode(pk)) == pk
 True
+>>> verify_and_hash(pk, pi, alpha) == proof_to_hash(pi)
+True
+>>> verify_and_hash(pk, pi, b"block:12346") is None
+True
 >>> scalar_mult(q, G) == IDENTITY
 True
 """
@@ -242,6 +246,18 @@ def proof_to_hash(pi):
     """Map a proof to the 32-byte VRF output (beta)."""
     Gamma, _c, _s = _decode_proof(pi)
     return encode(_encode_to_curve(encode(Gamma)))
+
+
+def verify_and_hash(PK, pi, alpha):
+    """Verify a proof and return its VRF output, or None if invalid.
+
+    Callers that need the random output should never hash an
+    unverified proof, so this combines both steps: the 32-byte beta
+    is returned only when verify() passes for this key and input.
+    """
+    if not verify(PK, pi, alpha):
+        return None
+    return proof_to_hash(pi)
 
 
 def vrf_output(SK, alpha):
